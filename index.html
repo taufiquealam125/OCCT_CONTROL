@@ -3,93 +3,171 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>OCCT Remote Control</title>
+<title>OCCT Remote Control PRO</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0f;color:#fff;min-height:100vh;padding:16px}
-.header{text-align:center;padding:20px 0 10px}
-.header h1{font-size:22px;font-weight:700;background:linear-gradient(135deg,#00d4ff,#7b2ff7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.header .sub{font-size:12px;color:#666;margin-top:4px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0f;color:#fff;min-height:100vh;padding:0;overflow-x:hidden}
+.app{padding:12px 16px 80px;display:none}
 
-/* Tabs */
-.tabs{display:flex;gap:0;margin:16px 0 0;border-bottom:2px solid #1e1e2e}
-.tab{flex:1;text-align:center;padding:12px 8px;font-size:14px;font-weight:600;color:#666;cursor:pointer;transition:all .2s;border-bottom:2px solid transparent;margin-bottom:-2px}
-.tab.active{color:#00d4ff;border-bottom-color:#00d4ff}
-.tab-content{display:none}
-.tab-content.active{display:block}
+/* Lock Screen */
+.lock-screen{position:fixed;top:0;left:0;right:0;bottom:0;background:#0a0a0f;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px}
+.lock-screen.hidden{display:none}
+.lock-icon{font-size:64px;margin-bottom:24px;filter:drop-shadow(0 0 20px #7b2ff744)}
+.lock-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.lock-sub{font-size:12px;color:#666;margin-bottom:32px}
+.pin-dots{display:flex;gap:16px;margin-bottom:32px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid #333;transition:all .2s}
+.pin-dot.filled{background:#00d4ff;border-color:#00d4ff;box-shadow:0 0 10px #00d4ff66}
+.pin-dot.error{background:#ff5252;border-color:#ff5252;animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center}
+.key{width:72px;height:72px;border-radius:50%;border:1px solid #2a2a3a;background:#12121a;color:#fff;font-size:24px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;user-select:none;-webkit-user-select:none}
+.key:active{background:#00d4ff22;border-color:#00d4ff;transform:scale(.9)}
+.key.bio{font-size:28px;border-color:#7b2ff7}
+.key.del{font-size:14px;color:#888;border-color:transparent;background:transparent}
+.key.empty{border:none;background:none;cursor:default}
+.setup-link{margin-top:24px;font-size:12px;color:#00d4ff;cursor:pointer;text-decoration:underline}
+.bio-btn{margin-top:16px;padding:14px 32px;border-radius:14px;border:1px solid #7b2ff7;background:#7b2ff711;color:#7b2ff7;font-size:14px;font-weight:600;cursor:pointer}
+.bio-btn:active{background:#7b2ff733}
 
-.status-card{background:#12121a;border:1px solid #1e1e2e;border-radius:16px;padding:16px;margin:16px 0}
-.status-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
-.status-row .label{color:#888;font-size:13px}
-.status-row .value{font-size:13px;font-weight:600}
+/* Header */
+.header{text-align:center;padding:16px 0 8px}
+.header h1{font-size:20px;font-weight:700;background:linear-gradient(135deg,#00d4ff,#7b2ff7);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .sub{font-size:11px;color:#555;margin-top:2px}
+
+/* Bottom Nav */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#0a0a0f;border-top:1px solid #1a1a2a;display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-item{flex:1;text-align:center;padding:10px 4px;cursor:pointer;transition:all .2s;font-size:10px;color:#555}
+.nav-item.active{color:#00d4ff}
+.nav-item .nav-icon{font-size:20px;display:block;margin-bottom:2px}
+.tab-page{display:none}
+.tab-page.active{display:block}
+
+/* Cards */
+.card{background:#12121a;border:1px solid #1e1e2e;border-radius:14px;padding:14px;margin:12px 0}
+.card-title{font-size:13px;font-weight:700;color:#888;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card-title .ic{font-size:16px}
+.status-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+.status-row .label{color:#666;font-size:12px}
+.status-row .value{font-size:12px;font-weight:600}
 .online{color:#00e676}.offline{color:#ff5252}.idle{color:#ffc107}.running{color:#00e676}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:5px;animation:pulse 2s infinite}
 .dot.on{background:#00e676}.dot.off{background:#ff5252}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
-.btn{border:none;border-radius:14px;padding:18px 12px;font-size:15px;font-weight:700;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:1px;position:relative;overflow:hidden}
+
+/* Buttons */
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.btn{border:none;border-radius:12px;padding:16px 10px;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.5px}
 .btn:active{transform:scale(.95)}
-.btn-run{background:linear-gradient(135deg,#00c853,#00e676);color:#000;grid-column:span 2;font-size:18px;padding:22px}
+.btn-run{background:linear-gradient(135deg,#00c853,#00e676);color:#000;grid-column:span 2;font-size:16px;padding:20px}
 .btn-kill{background:linear-gradient(135deg,#ff6d00,#ff9100);color:#000}
 .btn-stop{background:linear-gradient(135deg,#616161,#9e9e9e);color:#000}
 .btn-shutdown{background:linear-gradient(135deg,#d50000,#ff1744);color:#fff}
 .btn-restart{background:linear-gradient(135deg,#2962ff,#448aff);color:#fff}
-.btn-delete{background:linear-gradient(135deg,#4a0000,#8b0000);color:#ff8a80;border:1px solid #ff525244}
-.btn-hard{background:linear-gradient(135deg,#1a0000,#4a0000);color:#ff5252;border:1px solid #ff525266}
-.btn:disabled{opacity:.5;transform:none}
-.log{background:#12121a;border:1px solid #1e1e2e;border-radius:16px;padding:16px;margin:16px 0;max-height:200px;overflow-y:auto}
-.log h3{font-size:13px;color:#888;margin-bottom:8px}
-.log-entry{font-size:12px;color:#aaa;padding:4px 0;border-bottom:1px solid #1a1a2a}
-.log-entry:last-child{border:none}
-.refresh-bar{text-align:center;padding:8px;font-size:11px;color:#444}
+.btn-delete{background:linear-gradient(135deg,#4a0000,#8b0000);color:#ff8a80;border:1px solid #ff525244;font-size:11px}
+.btn-hard{background:linear-gradient(135deg,#1a0000,#4a0000);color:#ff5252;border:1px solid #ff525266;font-size:11px}
+.btn-hide{background:linear-gradient(135deg,#4a148c,#6a1b9a);color:#e1bee7}
+.btn-show{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#c8e6c9}
+.btn-sys{background:linear-gradient(135deg,#0d47a1,#1565c0);color:#bbdefb}
+.btn-clean{background:linear-gradient(135deg,#e65100,#ef6c00);color:#fff}
+.btn-cleanfb{background:linear-gradient(135deg,#b71c1c,#c62828);color:#ffcdd2}
 
-/* Encrypt/Decrypt Tab */
-.tool-section{background:#12121a;border:1px solid #1e1e2e;border-radius:16px;padding:16px;margin:16px 0}
-.tool-section h3{font-size:14px;color:#00d4ff;margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.tool-section h3 .icon{font-size:18px}
-textarea{width:100%;min-height:120px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:12px;color:#e0e0e0;padding:12px;font-family:'Courier New',monospace;font-size:12px;resize:vertical;outline:none;transition:border-color .2s}
+/* Log */
+.log{max-height:160px;overflow-y:auto;margin-top:8px}
+.log-entry{font-size:11px;color:#777;padding:3px 0;border-bottom:1px solid #1a1a2a}
+
+/* Sys Info */
+.meter{height:6px;background:#1a1a2a;border-radius:3px;margin:4px 0 8px;overflow:hidden}
+.meter-fill{height:100%;border-radius:3px;transition:width .5s}
+.meter-cpu{background:linear-gradient(90deg,#00e676,#ffc107,#ff5252)}
+.meter-ram{background:linear-gradient(90deg,#448aff,#7b2ff7)}
+.meter-disk{background:linear-gradient(90deg,#00bcd4,#00e676)}
+
+/* Encrypt Tab */
+.tool-section{background:#12121a;border:1px solid #1e1e2e;border-radius:14px;padding:14px;margin:12px 0}
+.tool-section h3{font-size:13px;color:#00d4ff;margin-bottom:8px}
+textarea{width:100%;min-height:100px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:10px;color:#e0e0e0;padding:10px;font-family:'Courier New',monospace;font-size:11px;resize:vertical;outline:none}
 textarea:focus{border-color:#00d4ff}
-textarea::placeholder{color:#444}
-.tool-buttons{display:flex;gap:10px;margin:12px 0}
-.tool-btn{flex:1;border:none;border-radius:12px;padding:14px;font-size:14px;font-weight:700;cursor:pointer;transition:all .15s;text-transform:uppercase;letter-spacing:.5px}
-.tool-btn:active{transform:scale(.95)}
-.tool-btn.encrypt{background:linear-gradient(135deg,#7b2ff7,#9c5cf7);color:#fff}
-.tool-btn.decrypt{background:linear-gradient(135deg,#00b0ff,#00d4ff);color:#000}
-.tool-btn.copy{background:linear-gradient(135deg,#424242,#616161);color:#fff}
-.tool-btn.clear{background:linear-gradient(135deg,#333,#444);color:#aaa}
-.tool-btn.wrap{background:linear-gradient(135deg,#00695c,#00897b);color:#fff}
-.result-info{font-size:11px;color:#666;margin-top:8px;text-align:right}
-.format-select{display:flex;gap:8px;margin-bottom:12px}
-.format-opt{flex:1;text-align:center;padding:10px;border-radius:10px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid #2a2a3a;color:#888;transition:all .2s}
-.format-opt.active{border-color:#00d4ff;color:#00d4ff;background:#00d4ff11}
-.divider{height:1px;background:#1e1e2e;margin:20px 0}
-.tip{background:#1a1a2a;border-radius:10px;padding:10px 12px;font-size:11px;color:#888;margin-top:12px;line-height:1.5}
+textarea::placeholder{color:#333}
+.fmt-row{display:flex;gap:6px;margin:8px 0}
+.fmt-opt{flex:1;text-align:center;padding:8px 4px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid #2a2a3a;color:#666;transition:all .2s}
+.fmt-opt.active{border-color:#00d4ff;color:#00d4ff;background:#00d4ff11}
+.tool-btns{display:flex;gap:8px;margin:8px 0}
+.tbtn{flex:1;border:none;border-radius:10px;padding:12px;font-size:12px;font-weight:700;cursor:pointer;text-transform:uppercase}
+.tbtn:active{transform:scale(.95)}
+.tbtn.enc{background:linear-gradient(135deg,#7b2ff7,#9c5cf7);color:#fff}
+.tbtn.dec{background:linear-gradient(135deg,#00b0ff,#00d4ff);color:#000}
+.tbtn.cpy{background:#333;color:#aaa}
+.tbtn.clr{background:#222;color:#666}
+.tbtn.wrp{background:linear-gradient(135deg,#00695c,#00897b);color:#fff}
+.info-text{font-size:10px;color:#555;text-align:right;margin-top:4px}
+.divider{height:1px;background:#1a1a2a;margin:16px 0}
+.tip{background:#1a1a2a;border-radius:8px;padding:8px 10px;font-size:10px;color:#666;margin-top:8px;line-height:1.6}
 .tip b{color:#00d4ff}
+
+/* Settings Tab */
+.setting-row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #1a1a2a}
+.setting-row:last-child{border:none}
+.setting-label{font-size:13px}
+.setting-desc{font-size:10px;color:#555;margin-top:2px}
+.toggle{width:44px;height:24px;border-radius:12px;background:#333;cursor:pointer;position:relative;transition:background .2s}
+.toggle.on{background:#00d4ff}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle.on::after{transform:translateX(20px)}
+.setting-btn{padding:8px 16px;border-radius:8px;border:1px solid #2a2a3a;background:transparent;color:#ff5252;font-size:12px;font-weight:600;cursor:pointer}
+.setting-btn:active{background:#ff525222}
 </style>
 </head>
 <body>
 
+<!-- ============ LOCK SCREEN ============ -->
+<div class="lock-screen" id="lockScreen">
+    <div class="lock-icon">&#128274;</div>
+    <div class="lock-title" id="lockTitle">Enter PIN</div>
+    <div class="lock-sub" id="lockSub">Set a 4-digit PIN to secure access</div>
+    <div class="pin-dots" id="pinDots">
+        <div class="pin-dot" id="d0"></div>
+        <div class="pin-dot" id="d1"></div>
+        <div class="pin-dot" id="d2"></div>
+        <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="keypad">
+        <div class="key" onclick="pinKey('1')">1</div>
+        <div class="key" onclick="pinKey('2')">2</div>
+        <div class="key" onclick="pinKey('3')">3</div>
+        <div class="key" onclick="pinKey('4')">4</div>
+        <div class="key" onclick="pinKey('5')">5</div>
+        <div class="key" onclick="pinKey('6')">6</div>
+        <div class="key" onclick="pinKey('7')">7</div>
+        <div class="key" onclick="pinKey('8')">8</div>
+        <div class="key" onclick="pinKey('9')">9</div>
+        <div class="key bio" id="bioKey" onclick="tryBiometric()" style="display:none">&#128406;</div>
+        <div class="key empty" id="bioEmpty"></div>
+        <div class="key" onclick="pinKey('0')">0</div>
+        <div class="key del" onclick="pinDel()">&#9003;</div>
+    </div>
+    <button class="bio-btn" id="bioSetup" onclick="setupBiometric()" style="display:none">&#128406; Setup Fingerprint</button>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div class="app" id="mainApp">
+
 <div class="header">
-    <h1>OCCT REMOTE CONTROL</h1>
-    <div class="sub">Home PC Zero - PRO</div>
+    <h1>&#9889; OCCT REMOTE CONTROL</h1>
+    <div class="sub">PRO Edition</div>
 </div>
 
-<!-- Tabs -->
-<div class="tabs">
-    <div class="tab active" onclick="switchTab('control')">&#9881; Control</div>
-    <div class="tab" onclick="switchTab('crypto')">&#128274; Encrypt / Decrypt</div>
-</div>
+<!-- ===== PAGE: CONTROL ===== -->
+<div class="tab-page active" id="page-control">
 
-<!-- ============ CONTROL TAB ============ -->
-<div class="tab-content active" id="tab-control">
-
-<div class="status-card">
+<div class="card">
+    <div class="card-title"><span class="ic">&#128311;</span> DEVICE STATUS</div>
     <div class="status-row">
         <span class="label">PC Status</span>
         <span class="value" id="pcStatus"><span class="dot off"></span>Checking...</span>
     </div>
     <div class="status-row">
-        <span class="label">Current Command</span>
+        <span class="label">Command</span>
         <span class="value idle" id="cmdStatus">---</span>
     </div>
     <div class="status-row">
@@ -105,7 +183,7 @@ textarea::placeholder{color:#444}
         <span class="value" id="lastSeen">---</span>
     </div>
     <div class="status-row">
-        <span class="label">IP Address</span>
+        <span class="label">IP</span>
         <span class="value" id="ipAddr">---</span>
     </div>
 </div>
@@ -113,100 +191,431 @@ textarea::placeholder{color:#444}
 <div class="buttons">
     <button class="btn btn-run" onclick="sendCmd('RUN')">&#9654; RUN OCCT</button>
     <button class="btn btn-kill" onclick="sendCmd('KILL_OCCT')">&#9632; KILL OCCT</button>
-    <button class="btn btn-stop" onclick="sendCmd('STOP')">&#9724; STOP</button>
-    <button class="btn btn-restart" onclick="sendCmd('RESTART')">&#8635; RESTART PC</button>
+    <button class="btn btn-stop" onclick="sendCmd('STOP')">&#9209; STOP</button>
+    <button class="btn btn-restart" onclick="sendCmd('RESTART')">&#8635; RESTART</button>
     <button class="btn btn-shutdown" onclick="sendCmd('SHUTDOWN')">&#9211; SHUTDOWN</button>
-    <button class="btn btn-delete" onclick="if(confirm('Remove script from startup?'))sendCmd('DELETE')">DELETE</button>
-    <button class="btn btn-hard" onclick="if(confirm('DELETE EVERYTHING? Script will be permanently removed!'))sendCmd('HARD_DELETE')">HARD DELETE</button>
+    <button class="btn btn-sys" onclick="sendCmd('SYS_INFO')">&#128187; SYS INFO</button>
+    <button class="btn btn-hide" onclick="sendCmd('HIDE_SCRIPT')">&#128064; HIDE SCRIPTS</button>
+    <button class="btn btn-show" onclick="sendCmd('SHOW_SCRIPT')">&#128065; SHOW SCRIPTS</button>
+    <button class="btn btn-clean" onclick="sendCmd('CLEAN_LOGS')">&#128465; CLEAN PC LOGS</button>
+    <button class="btn btn-cleanfb" onclick="cleanFirebase()">&#128293; CLEAN FIREBASE</button>
+    <button class="btn btn-delete" onclick="if(confirm('Remove from startup?'))sendCmd('DELETE')">&#128683; DELETE</button>
+    <button class="btn btn-hard" onclick="if(confirm('PERMANENTLY DELETE EVERYTHING?'))sendCmd('HARD_DELETE')">&#128163; HARD DELETE</button>
 </div>
 
-<div class="log">
-    <h3>Activity Log</h3>
-    <div id="logEntries"><div class="log-entry">Starting...</div></div>
+<!-- System Info Panel -->
+<div class="card" id="sysInfoCard" style="display:none">
+    <div class="card-title"><span class="ic">&#128187;</span> SYSTEM INFO</div>
+    <div class="status-row"><span class="label">CPU Usage</span><span class="value" id="siCpu">---</span></div>
+    <div class="meter"><div class="meter-fill meter-cpu" id="siCpuBar" style="width:0%"></div></div>
+    <div class="status-row"><span class="label">RAM</span><span class="value" id="siRam">---</span></div>
+    <div class="meter"><div class="meter-fill meter-ram" id="siRamBar" style="width:0%"></div></div>
+    <div class="status-row"><span class="label">Disk C:</span><span class="value" id="siDisk">---</span></div>
+    <div class="meter"><div class="meter-fill meter-disk" id="siDiskBar" style="width:0%"></div></div>
+    <div class="status-row"><span class="label">Uptime</span><span class="value" id="siUptime">---</span></div>
+    <div class="status-row"><span class="label">Processes</span><span class="value" id="siProcs">---</span></div>
+    <div class="status-row"><span class="label">OCCT Running</span><span class="value" id="siOcct">---</span></div>
+    <div class="status-row"><span class="label">Collected</span><span class="value" id="siTime">---</span></div>
 </div>
 
-<div class="refresh-bar" id="refreshBar">Auto-refresh: 5s</div>
+<div class="card">
+    <div class="card-title"><span class="ic">&#128196;</span> ACTIVITY LOG</div>
+    <div class="log" id="logEntries"><div class="log-entry">Starting...</div></div>
+</div>
 
 </div>
 
-<!-- ============ ENCRYPT/DECRYPT TAB ============ -->
-<div class="tab-content" id="tab-crypto">
+<!-- ===== PAGE: ENCRYPT ===== -->
+<div class="tab-page" id="page-crypto">
 
-<!-- ENCRYPT Section -->
 <div class="tool-section">
-    <h3><span class="icon">&#128272;</span> ENCRYPT</h3>
-    <p style="font-size:12px;color:#888;margin-bottom:12px">Plain PowerShell / BAT code paste karein — encrypted output milega</p>
-
-    <textarea id="encInput" placeholder="Yahan apna plain code paste karein...&#10;&#10;Example:&#10;Write-Host 'Hello World'&#10;Get-Process | Select Name"></textarea>
-
-    <div class="format-select">
-        <div class="format-opt active" id="fmt-base64" onclick="setEncFormat('base64')">Base64 (PS)</div>
-        <div class="format-opt" id="fmt-bat" onclick="setEncFormat('bat')">BAT Wrapper</div>
-        <div class="format-opt" id="fmt-oneliner" onclick="setEncFormat('oneliner')">One-Liner</div>
+    <h3>&#128272; ENCRYPT</h3>
+    <textarea id="encInput" placeholder="Plain PowerShell / BAT code paste karein..."></textarea>
+    <div class="fmt-row">
+        <div class="fmt-opt active" id="fmt-base64" onclick="setFmt('base64')">Base64</div>
+        <div class="fmt-opt" id="fmt-bat" onclick="setFmt('bat')">BAT</div>
+        <div class="fmt-opt" id="fmt-oneliner" onclick="setFmt('oneliner')">One-Liner</div>
     </div>
-
-    <div class="tool-buttons">
-        <button class="tool-btn encrypt" onclick="encryptCode()">&#128274; ENCRYPT</button>
-        <button class="tool-btn copy" onclick="copyText('encOutput')">&#128203; COPY</button>
+    <div class="tool-btns">
+        <button class="tbtn enc" onclick="encryptCode()">&#128274; ENCRYPT</button>
+        <button class="tbtn cpy" onclick="copyText('encOutput')">COPY</button>
     </div>
-
-    <textarea id="encOutput" placeholder="Encrypted output yahan aayega..." readonly style="min-height:80px;color:#7b2ff7"></textarea>
-    <div class="result-info" id="encInfo"></div>
+    <textarea id="encOutput" placeholder="Encrypted output..." readonly style="color:#7b2ff7"></textarea>
+    <div class="info-text" id="encInfo"></div>
 </div>
 
 <div class="divider"></div>
 
-<!-- DECRYPT Section -->
 <div class="tool-section">
-    <h3><span class="icon">&#128275;</span> DECRYPT</h3>
-    <p style="font-size:12px;color:#888;margin-bottom:12px">Encrypted Base64 / BAT file ka content paste karein — readable code milega</p>
-
-    <textarea id="decInput" placeholder="Encrypted code yahan paste karein...&#10;&#10;Base64 string ya poora BAT file content paste kar sakte hain.&#10;Ye automatically -EncodedCommand ya -enc ke baad ka Base64 detect karega."></textarea>
-
-    <div class="tool-buttons">
-        <button class="tool-btn decrypt" onclick="decryptCode()">&#128275; DECRYPT</button>
-        <button class="tool-btn copy" onclick="copyText('decOutput')">&#128203; COPY</button>
+    <h3>&#128275; DECRYPT</h3>
+    <textarea id="decInput" placeholder="Encrypted Base64 / BAT content paste karein..."></textarea>
+    <div class="tool-btns">
+        <button class="tbtn dec" onclick="decryptCode()">&#128275; DECRYPT</button>
+        <button class="tbtn cpy" onclick="copyText('decOutput')">COPY</button>
     </div>
-
-    <textarea id="decOutput" placeholder="Decrypted readable code yahan aayega..." readonly style="min-height:80px;color:#00d4ff"></textarea>
-    <div class="result-info" id="decInfo"></div>
+    <textarea id="decOutput" placeholder="Readable output..." readonly style="color:#00d4ff"></textarea>
+    <div class="info-text" id="decInfo"></div>
 </div>
 
 <div class="divider"></div>
 
-<!-- Quick Tools -->
-<div class="tool-section">
-    <h3><span class="icon">&#9889;</span> QUICK TOOLS</h3>
-    <div class="tool-buttons" style="flex-wrap:wrap">
-        <button class="tool-btn wrap" onclick="wrapAsBat()" style="flex:1 1 45%">&#128230; Wrap as BAT</button>
-        <button class="tool-btn clear" onclick="clearAll()" style="flex:1 1 45%">&#128465; Clear All</button>
-    </div>
+<div class="tool-btns">
+    <button class="tbtn wrp" onclick="wrapAsBat()">&#128230; WRAP BAT</button>
+    <button class="tbtn clr" onclick="clearCrypto()">&#128465; CLEAR</button>
+</div>
 
-    <div class="tip">
-        <b>Tips:</b><br>
-        &#8226; <b>Base64 (PS)</b>: Sirf encoded string — PowerShell -EncodedCommand ke saath use karein<br>
-        &#8226; <b>BAT Wrapper</b>: Complete .bat file jo encrypted code run kare<br>
-        &#8226; <b>One-Liner</b>: Ek line mein poora encrypted command<br>
-        &#8226; <b>Wrap as BAT</b>: Decrypt kiye hue code ko hidden BAT mein wrap kare<br>
-        &#8226; Decrypt auto-detect karta hai: raw Base64, -EncodedCommand, ya poora BAT file
+<div class="tip">
+    <b>Auto-detect</b>: Raw Base64, -EncodedCommand, ya poora BAT file — sab decode hoga<br>
+    <b>Wrap BAT</b>: Decrypted code ko encrypted .bat mein wrap kare
+</div>
+
+</div>
+
+<!-- ===== PAGE: SETTINGS ===== -->
+<div class="tab-page" id="page-settings">
+
+<div class="card">
+    <div class="card-title"><span class="ic">&#128274;</span> SECURITY</div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">PIN Lock</div>
+            <div class="setting-desc">4-digit PIN se app lock karein</div>
+        </div>
+        <div class="toggle" id="togPin" onclick="togglePin()"></div>
+    </div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">Fingerprint / Face ID</div>
+            <div class="setting-desc">Biometric authentication (agar available ho)</div>
+        </div>
+        <div class="toggle" id="togBio" onclick="toggleBio()"></div>
+    </div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">Change PIN</div>
+            <div class="setting-desc">Naya PIN set karein</div>
+        </div>
+        <button class="setting-btn" onclick="changePin()">Change</button>
     </div>
 </div>
 
+<div class="card">
+    <div class="card-title"><span class="ic">&#128465;</span> DATA MANAGEMENT</div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">Clean Firebase History</div>
+            <div class="setting-desc">Purana data delete karein (status reset)</div>
+        </div>
+        <button class="setting-btn" onclick="cleanFirebase()">Clean</button>
+    </div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">Clean PC Logs</div>
+            <div class="setting-desc">Temp, recent files, PS history saaf karein</div>
+        </div>
+        <button class="setting-btn" onclick="sendCmd('CLEAN_LOGS')">Clean</button>
+    </div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">Reset All Settings</div>
+            <div class="setting-desc">PIN, biometric sab reset</div>
+        </div>
+        <button class="setting-btn" onclick="resetAll()">Reset</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-title"><span class="ic">&#9881;</span> ABOUT</div>
+    <div class="status-row"><span class="label">Version</span><span class="value">PRO 2.0</span></div>
+    <div class="status-row"><span class="label">Script</span><span class="value">Home_pc_zero_PRO.ps1</span></div>
+    <div class="status-row"><span class="label">Firebase</span><span class="value" style="font-size:10px;word-break:break-all">system-monitor-c44e1</span></div>
+</div>
+
+</div>
+
+</div>
+
+<!-- Bottom Navigation -->
+<div class="bottom-nav" id="bottomNav" style="display:none">
+    <div class="nav-item active" onclick="switchPage('control')">
+        <span class="nav-icon">&#127918;</span>Control
+    </div>
+    <div class="nav-item" onclick="switchPage('crypto')">
+        <span class="nav-icon">&#128274;</span>Encrypt
+    </div>
+    <div class="nav-item" onclick="switchPage('settings')">
+        <span class="nav-icon">&#9881;</span>Settings
+    </div>
 </div>
 
 <script>
-// ============ CONTROL TAB JS ============
 const FB="https://system-monitor-c44e1-default-rtdb.firebaseio.com/control";
+
+// ============ LOCK / PIN / BIOMETRIC ============
+let pinBuffer='';
+let pinMode='check'; // check, setup, setup2, change, change2
+let tempPin='';
+
+function initLock(){
+    const hasPin=localStorage.getItem('occt_pin');
+    if(!hasPin){
+        pinMode='setup';
+        document.getElementById('lockTitle').textContent='Set New PIN';
+        document.getElementById('lockSub').textContent='Choose a 4-digit PIN';
+        unlock(); // No pin set = skip lock
+        return;
+    }
+    pinMode='check';
+    document.getElementById('lockTitle').textContent='Enter PIN';
+    document.getElementById('lockSub').textContent='Unlock to access controls';
+
+    // Show biometric button if enabled
+    const bioEnabled=localStorage.getItem('occt_bio')==='1';
+    if(bioEnabled && window.PublicKeyCredential){
+        document.getElementById('bioKey').style.display='flex';
+        document.getElementById('bioEmpty').style.display='none';
+    }
+}
+
+function pinKey(n){
+    if(pinBuffer.length>=4)return;
+    pinBuffer+=n;
+    updateDots();
+    if(pinBuffer.length===4) setTimeout(processPin,200);
+}
+
+function pinDel(){
+    pinBuffer=pinBuffer.slice(0,-1);
+    updateDots();
+}
+
+function updateDots(){
+    for(let i=0;i<4;i++){
+        const d=document.getElementById('d'+i);
+        d.classList.toggle('filled',i<pinBuffer.length);
+        d.classList.remove('error');
+    }
+}
+
+function processPin(){
+    const stored=localStorage.getItem('occt_pin');
+    switch(pinMode){
+        case 'check':
+            if(pinBuffer===stored){
+                unlock();
+            }else{
+                showPinError();
+            }
+            break;
+        case 'setup':
+            tempPin=pinBuffer;
+            pinMode='setup2';
+            pinBuffer='';
+            updateDots();
+            document.getElementById('lockTitle').textContent='Confirm PIN';
+            document.getElementById('lockSub').textContent='Enter same PIN again';
+            break;
+        case 'setup2':
+            if(pinBuffer===tempPin){
+                localStorage.setItem('occt_pin',pinBuffer);
+                unlock();
+            }else{
+                showPinError();
+                pinMode='setup';
+                document.getElementById('lockTitle').textContent='Set New PIN';
+                document.getElementById('lockSub').textContent='PINs did not match. Try again';
+            }
+            break;
+        case 'change':
+            if(pinBuffer===stored){
+                pinMode='change2';
+                pinBuffer='';
+                updateDots();
+                document.getElementById('lockTitle').textContent='New PIN';
+                document.getElementById('lockSub').textContent='Enter your new 4-digit PIN';
+            }else{
+                showPinError();
+            }
+            break;
+        case 'change2':
+            localStorage.setItem('occt_pin',pinBuffer);
+            unlock();
+            addLog('PIN changed successfully');
+            break;
+    }
+}
+
+function showPinError(){
+    for(let i=0;i<4;i++) document.getElementById('d'+i).classList.add('error');
+    pinBuffer='';
+    setTimeout(updateDots,500);
+}
+
+function unlock(){
+    document.getElementById('lockScreen').classList.add('hidden');
+    document.getElementById('mainApp').style.display='block';
+    document.getElementById('bottomNav').style.display='flex';
+    updateToggles();
+    refresh();
+}
+
+async function tryBiometric(){
+    try{
+        const cred=localStorage.getItem('occt_bio_cred');
+        if(!cred)return;
+        const credObj=JSON.parse(cred);
+        const challenge=new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const assertion=await navigator.credentials.get({
+            publicKey:{
+                challenge:challenge,
+                allowCredentials:[{id:Uint8Array.from(atob(credObj.id),c=>c.charCodeAt(0)),type:'public-key'}],
+                userVerification:'required',
+                timeout:60000
+            }
+        });
+        if(assertion) unlock();
+    }catch(e){
+        document.getElementById('lockSub').textContent='Biometric failed. Use PIN instead';
+    }
+}
+
+async function setupBiometric(){
+    try{
+        const challenge=new Uint8Array(32);
+        crypto.getRandomValues(challenge);
+        const userId=new Uint8Array(16);
+        crypto.getRandomValues(userId);
+        const credential=await navigator.credentials.create({
+            publicKey:{
+                challenge:challenge,
+                rp:{name:'OCCT Remote',id:location.hostname||'localhost'},
+                user:{id:userId,name:'admin',displayName:'Admin'},
+                pubKeyCredParams:[{alg:-7,type:'public-key'}],
+                authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
+                timeout:60000
+            }
+        });
+        if(credential){
+            const credData={id:btoa(String.fromCharCode(...new Uint8Array(credential.rawId)))};
+            localStorage.setItem('occt_bio_cred',JSON.stringify(credData));
+            localStorage.setItem('occt_bio','1');
+            addLog('Fingerprint/biometric setup done');
+            updateToggles();
+        }
+    }catch(e){
+        addLog('Biometric setup failed: '+e.message);
+    }
+}
+
+function changePin(){
+    document.getElementById('lockScreen').classList.remove('hidden');
+    document.getElementById('mainApp').style.display='none';
+    document.getElementById('bottomNav').style.display='none';
+    pinMode='change';
+    pinBuffer='';
+    updateDots();
+    document.getElementById('lockTitle').textContent='Current PIN';
+    document.getElementById('lockSub').textContent='Enter your current PIN first';
+}
+
+function togglePin(){
+    const hasPin=localStorage.getItem('occt_pin');
+    if(hasPin){
+        if(confirm('PIN lock disable karein?')){
+            localStorage.removeItem('occt_pin');
+            localStorage.removeItem('occt_bio');
+            localStorage.removeItem('occt_bio_cred');
+            updateToggles();
+            addLog('PIN lock disabled');
+        }
+    }else{
+        document.getElementById('lockScreen').classList.remove('hidden');
+        document.getElementById('mainApp').style.display='none';
+        document.getElementById('bottomNav').style.display='none';
+        pinMode='setup';
+        pinBuffer='';
+        updateDots();
+        document.getElementById('lockTitle').textContent='Set New PIN';
+        document.getElementById('lockSub').textContent='Choose a 4-digit PIN';
+    }
+}
+
+function toggleBio(){
+    const bio=localStorage.getItem('occt_bio');
+    if(bio==='1'){
+        localStorage.removeItem('occt_bio');
+        localStorage.removeItem('occt_bio_cred');
+        updateToggles();
+        addLog('Biometric disabled');
+    }else{
+        if(!localStorage.getItem('occt_pin')){
+            alert('Pehle PIN enable karein!');
+            return;
+        }
+        setupBiometric();
+    }
+}
+
+function updateToggles(){
+    const pinOn=!!localStorage.getItem('occt_pin');
+    const bioOn=localStorage.getItem('occt_bio')==='1';
+    document.getElementById('togPin').classList.toggle('on',pinOn);
+    document.getElementById('togBio').classList.toggle('on',bioOn);
+    // Show bio setup button on lock screen
+    if(pinOn && !bioOn && window.PublicKeyCredential){
+        document.getElementById('bioSetup').style.display='inline-block';
+    }else{
+        document.getElementById('bioSetup').style.display='none';
+    }
+}
+
+function resetAll(){
+    if(confirm('Sab settings reset karein? PIN, biometric sab hatega.')){
+        localStorage.clear();
+        updateToggles();
+        addLog('All settings reset');
+    }
+}
+
+// ============ NAVIGATION ============
+function switchPage(page){
+    document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    document.getElementById('page-'+page).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+
+// ============ CONTROL ============
 const logEl=document.getElementById('logEntries');
-function addLog(msg){const d=document.createElement('div');d.className='log-entry';d.textContent=new Date().toLocaleTimeString()+' - '+msg;logEl.prepend(d);if(logEl.children.length>20)logEl.lastChild.remove()}
+function addLog(msg){
+    const d=document.createElement('div');
+    d.className='log-entry';
+    d.textContent=new Date().toLocaleTimeString()+' - '+msg;
+    logEl.prepend(d);
+    if(logEl.children.length>30)logEl.lastChild.remove();
+}
 
 async function sendCmd(cmd){
     try{
         addLog('Sending: '+cmd);
         await fetch(FB+'/status.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(cmd)});
         addLog(cmd+' sent OK');
-        setTimeout(refresh,1000);
+        setTimeout(refresh,2000);
     }catch(e){addLog('ERROR: '+e.message)}
+}
+
+async function cleanFirebase(){
+    if(!confirm('Firebase history clean karein? Status IDLE ho jayega.'))return;
+    try{
+        addLog('Cleaning Firebase...');
+        // Keep device_info, reset everything else
+        await fetch(FB+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+            status:'IDLE',last_result:null,last_run:null,sys_info:null
+        })});
+        addLog('Firebase cleaned');
+        setTimeout(refresh,1000);
+    }catch(e){addLog('Clean error: '+e.message)}
 }
 
 async function refresh(){
@@ -214,198 +623,128 @@ async function refresh(){
         const r=await fetch(FB+'.json');
         const d=await r.json();
         const di=d.device_info||{};
+
         const pcEl=document.getElementById('pcStatus');
         if(di.last_seen){
             const diff=(Date.now()-new Date(di.last_seen.replace(' ','T')+'Z').getTime())/1000;
             if(diff<120||di.pc_online){
                 pcEl.innerHTML='<span class="dot on"></span>Online';
             }else{
-                pcEl.innerHTML='<span class="dot off"></span>Offline ('+Math.round(diff/60)+'m ago)';
+                pcEl.innerHTML='<span class="dot off"></span>Offline';
             }
         }else{pcEl.innerHTML='<span class="dot off"></span>Unknown'}
+
         const cmdEl=document.getElementById('cmdStatus');
         cmdEl.textContent=d.status||'IDLE';
         cmdEl.className='value '+(d.status==='RUN'?'running':'idle');
+
         const lr=document.getElementById('lastResult');
         lr.textContent=d.last_result||'---';
         lr.className='value '+(d.last_result==='SUCCESS'?'online':d.last_result==='OCCT_ALREADY_RUNNING'?'idle':'');
+
         document.getElementById('lastRun').textContent=d.last_run||'---';
         document.getElementById('lastSeen').textContent=di.last_seen||'---';
         document.getElementById('ipAddr').textContent=di.ip||'---';
+
+        // System Info
+        if(d.sys_info){
+            const si=d.sys_info;
+            document.getElementById('sysInfoCard').style.display='block';
+            document.getElementById('siCpu').textContent=(si.cpu_percent||0)+'%';
+            document.getElementById('siCpuBar').style.width=(si.cpu_percent||0)+'%';
+            document.getElementById('siRam').textContent=(si.ram_used_gb||0)+' / '+(si.ram_total_gb||0)+' GB';
+            const ramPct=si.ram_total_gb?((si.ram_used_gb/si.ram_total_gb)*100):0;
+            document.getElementById('siRamBar').style.width=ramPct+'%';
+            document.getElementById('siDisk').textContent=(si.disk_free_gb||0)+' GB free / '+(si.disk_total_gb||0)+' GB';
+            const diskUsed=si.disk_total_gb?((1-si.disk_free_gb/si.disk_total_gb)*100):0;
+            document.getElementById('siDiskBar').style.width=diskUsed+'%';
+            document.getElementById('siUptime').textContent=si.uptime||'---';
+            document.getElementById('siProcs').textContent=si.processes||'---';
+            const occtEl=document.getElementById('siOcct');
+            occtEl.textContent=si.occt_running||'---';
+            occtEl.className='value '+(si.occt_running==='YES'?'online':'offline');
+            document.getElementById('siTime').textContent=si.collected_at||'---';
+        }
     }catch(e){
         document.getElementById('pcStatus').innerHTML='<span class="dot off"></span>Error';
-        addLog('Refresh error: '+e.message);
     }
 }
-refresh();
+
 setInterval(refresh,5000);
-addLog('Control panel ready');
 
-// ============ TAB SWITCHING ============
-function switchTab(tab){
-    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
-    document.getElementById('tab-'+tab).classList.add('active');
-    event.target.classList.add('active');
-}
+// ============ ENCRYPT/DECRYPT ============
+let encFmt='base64';
+function setFmt(f){encFmt=f;document.querySelectorAll('.fmt-opt').forEach(e=>e.classList.remove('active'));document.getElementById('fmt-'+f).classList.add('active')}
 
-// ============ ENCRYPT/DECRYPT JS ============
-let encFormat = 'base64';
-
-function setEncFormat(fmt){
-    encFormat = fmt;
-    document.querySelectorAll('.format-opt').forEach(e=>e.classList.remove('active'));
-    document.getElementById('fmt-'+fmt).classList.add('active');
-}
-
-// UTF-16LE encode + Base64
-function utf16leEncode(str){
-    const buf = new ArrayBuffer(str.length * 2);
-    const view = new Uint16Array(buf);
-    for(let i=0;i<str.length;i++) view[i]=str.charCodeAt(i);
-    return new Uint8Array(buf);
-}
-
-function uint8ToBase64(uint8){
-    let binary='';
-    for(let i=0;i<uint8.length;i++) binary+=String.fromCharCode(uint8[i]);
-    return btoa(binary);
-}
-
-function base64ToUint8(b64){
-    const binary=atob(b64);
-    const bytes=new Uint8Array(binary.length);
-    for(let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
-    return bytes;
-}
-
-function utf16leDecode(uint8){
-    let str='';
-    for(let i=0;i<uint8.length;i+=2){
-        if(i+1<uint8.length) str+=String.fromCharCode(uint8[i]|uint8[i+1]<<8);
-    }
-    return str;
-}
+function utf16le(s){const b=new ArrayBuffer(s.length*2);const v=new Uint16Array(b);for(let i=0;i<s.length;i++)v[i]=s.charCodeAt(i);return new Uint8Array(b)}
+function u8toB64(u){let b='';for(let i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)}
+function b64toU8(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+function u16dec(u){let s='';for(let i=0;i<u.length;i+=2){if(i+1<u.length)s+=String.fromCharCode(u[i]|u[i+1]<<8)}return s}
 
 function encryptCode(){
-    const input=document.getElementById('encInput').value.trim();
-    if(!input){alert('Code paste karein pehle!');return}
-
-    const encoded=uint8ToBase64(utf16leEncode(input));
-    let output='';
-
-    switch(encFormat){
-        case 'base64':
-            output=encoded;
-            break;
-        case 'bat':
-            output='@echo off\npowershell -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand '+encoded;
-            break;
-        case 'oneliner':
-            output='powershell -W Hidden -EP Bypass -Enc '+encoded;
-            break;
-    }
-
-    document.getElementById('encOutput').value=output;
-    document.getElementById('encInfo').textContent='Input: '+input.length+' chars | Encoded: '+encoded.length+' chars | Format: '+encFormat.toUpperCase();
+    const inp=document.getElementById('encInput').value.trim();
+    if(!inp){alert('Code paste karein!');return}
+    const enc=u8toB64(utf16le(inp));
+    let out='';
+    if(encFmt==='base64')out=enc;
+    else if(encFmt==='bat')out='@echo off\npowershell -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand '+enc;
+    else out='powershell -W Hidden -EP Bypass -Enc '+enc;
+    document.getElementById('encOutput').value=out;
+    document.getElementById('encInfo').textContent='Input: '+inp.length+' | Encoded: '+enc.length+' chars';
 }
 
 function decryptCode(){
-    let input=document.getElementById('decInput').value.trim();
-    if(!input){alert('Encrypted code paste karein!');return}
-
-    // Try to extract Base64 from various formats
-    let b64=input;
-
-    // Check for -EncodedCommand or -enc or -Enc pattern
-    const encMatch=input.match(/(?:-EncodedCommand|-[Ee]nc(?:oded)?)\s+([A-Za-z0-9+/=]+)/);
-    if(encMatch) b64=encMatch[1];
-
-    // Check for powershell command wrapper
-    const psMatch=input.match(/powershell[^"]*?(?:-EncodedCommand|-[Ee]nc)\s+([A-Za-z0-9+/=]+)/i);
-    if(psMatch) b64=psMatch[1];
-
-    // If it's a full BAT file, find all Base64 payloads
-    if(input.includes('@echo off')||input.includes('powershell')){
-        const allMatches=[...input.matchAll(/(?:-EncodedCommand|-[Ee]nc(?:oded)?)\s+([A-Za-z0-9+/=]{20,})/g)];
-        if(allMatches.length>0){
-            let decoded='';
-            for(let i=0;i<allMatches.length;i++){
-                try{
-                    const bytes=base64ToUint8(allMatches[i][1]);
-                    const text=utf16leDecode(bytes);
-                    decoded+='# ===== Payload '+(i+1)+' =====\n'+text+'\n\n';
-                }catch(e){
-                    decoded+='# ===== Payload '+(i+1)+' (decode error) =====\n'+e.message+'\n\n';
-                }
+    let inp=document.getElementById('decInput').value.trim();
+    if(!inp){alert('Encrypted code paste karein!');return}
+    // Multi-payload from BAT
+    if(inp.includes('powershell')||inp.includes('@echo')){
+        const all=[...inp.matchAll(/(?:-EncodedCommand|-[Ee]nc(?:oded)?)\s+([A-Za-z0-9+/=]{20,})/g)];
+        if(all.length>0){
+            let dec='';
+            for(let i=0;i<all.length;i++){
+                try{dec+='# ===== Payload '+(i+1)+' =====\n'+u16dec(b64toU8(all[i][1]))+'\n\n'}
+                catch(e){dec+='# Payload '+(i+1)+' ERROR\n'}
             }
-            if(decoded){
-                document.getElementById('decOutput').value=decoded.trim();
-                document.getElementById('decInfo').textContent='Found '+allMatches.length+' encrypted payload(s) | Decoded successfully';
-                return;
-            }
+            document.getElementById('decOutput').value=dec.trim();
+            document.getElementById('decInfo').textContent=all.length+' payload(s) decoded';
+            return;
         }
     }
-
-    // Clean up - remove whitespace, newlines
-    b64=b64.replace(/[\s\r\n]+/g,'');
-
-    // Validate Base64
-    if(!/^[A-Za-z0-9+/=]+$/.test(b64)){
-        document.getElementById('decOutput').value='ERROR: Valid Base64 nahi mila. Check karein ki sahi encrypted code paste kiya hai.';
-        document.getElementById('decInfo').textContent='';
-        return;
-    }
-
+    let b64=inp.replace(/[\s\r\n]+/g,'');
+    const m=inp.match(/(?:-EncodedCommand|-[Ee]nc)\s+([A-Za-z0-9+/=]+)/);
+    if(m)b64=m[1];
+    if(!/^[A-Za-z0-9+/=]+$/.test(b64)){document.getElementById('decOutput').value='ERROR: Valid Base64 nahi mila';return}
     try{
-        const bytes=base64ToUint8(b64);
-        const decoded=utf16leDecode(bytes);
-        document.getElementById('decOutput').value=decoded;
-        document.getElementById('decInfo').textContent='Base64: '+b64.length+' chars | Decoded: '+decoded.length+' chars';
-    }catch(e){
-        document.getElementById('decOutput').value='ERROR: Decode fail - '+e.message;
-        document.getElementById('decInfo').textContent='';
-    }
+        document.getElementById('decOutput').value=u16dec(b64toU8(b64));
+        document.getElementById('decInfo').textContent='Decoded: '+document.getElementById('decOutput').value.length+' chars';
+    }catch(e){document.getElementById('decOutput').value='ERROR: '+e.message}
 }
 
 function wrapAsBat(){
-    const decOutput=document.getElementById('decOutput').value.trim();
-    const encInput=document.getElementById('encInput').value.trim();
-    const code=decOutput||encInput;
-    if(!code){alert('Pehle kuch code encrypt ya decrypt karein!');return}
-
-    const encoded=uint8ToBase64(utf16leEncode(code));
-    const bat='@echo off\npowershell -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand '+encoded;
-
-    document.getElementById('encOutput').value=bat;
-    document.getElementById('encInfo').textContent='BAT wrapper ready | Encoded: '+encoded.length+' chars';
-
-    // Switch format to bat
-    setEncFormat('bat');
+    const code=document.getElementById('decOutput').value.trim()||document.getElementById('encInput').value.trim();
+    if(!code){alert('Pehle code encrypt/decrypt karein!');return}
+    const enc=u8toB64(utf16le(code));
+    document.getElementById('encOutput').value='@echo off\npowershell -WindowStyle Hidden -ExecutionPolicy Bypass -EncodedCommand '+enc;
+    document.getElementById('encInfo').textContent='BAT wrapper ready';
+    setFmt('bat');
 }
 
 function copyText(id){
     const el=document.getElementById(id);
-    if(!el.value){alert('Kuch output nahi hai copy karne ke liye!');return}
+    if(!el.value){alert('Kuch output nahi hai!');return}
     navigator.clipboard.writeText(el.value).then(()=>{
-        const btn=event.target;
-        const orig=btn.textContent;
-        btn.textContent='COPIED!';
-        setTimeout(()=>btn.innerHTML='&#128203; COPY',1500);
-    }).catch(()=>{
-        el.select();
-        document.execCommand('copy');
-    });
+        addLog('Copied to clipboard');
+    }).catch(()=>{el.select();document.execCommand('copy')});
 }
 
-function clearAll(){
-    document.getElementById('encInput').value='';
-    document.getElementById('encOutput').value='';
-    document.getElementById('decInput').value='';
-    document.getElementById('decOutput').value='';
-    document.getElementById('encInfo').textContent='';
-    document.getElementById('decInfo').textContent='';
+function clearCrypto(){
+    ['encInput','encOutput','decInput','decOutput'].forEach(id=>document.getElementById(id).value='');
+    ['encInfo','decInfo'].forEach(id=>document.getElementById(id).textContent='');
 }
+
+// ============ INIT ============
+initLock();
+addLog('App initialized');
 </script>
 </body>
 </html>
