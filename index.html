@@ -300,6 +300,17 @@ textarea::placeholder{color:#333}
 </div>
 
 <div class="card">
+    <div class="card-title"><span class="ic">&#9889;</span> BOOT MODE</div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">Auto Launch OCCT</div>
+            <div class="setting-desc">ON = PC restart pe OCCT auto-launch | OFF = Sirf mobile se</div>
+        </div>
+        <div class="toggle" id="togBoot" onclick="toggleBootMode()"></div>
+    </div>
+</div>
+
+<div class="card">
     <div class="card-title"><span class="ic">&#128465;</span> DATA MANAGEMENT</div>
     <div class="setting-row">
         <div>
@@ -541,6 +552,22 @@ function togglePin(){
     }
 }
 
+async function toggleBootMode(){
+    try{
+        const r=await fetch(FB+'.json');
+        const d=await r.json();
+        const current=d.boot_mode||'AUTO';
+        const newMode=current==='AUTO'?'MOBILE':'AUTO';
+        await sendCmd(newMode==='AUTO'?'SET_AUTO':'SET_MOBILE');
+        updateBootToggle(newMode);
+        addLog('Boot mode: '+newMode);
+    }catch(e){addLog('Error toggling boot mode');}
+}
+function updateBootToggle(mode){
+    const t=document.getElementById('togBoot');
+    if(t){t.className=mode==='AUTO'?'toggle on':'toggle';}
+}
+
 function toggleBio(){
     const bio=localStorage.getItem('occt_bio');
     if(bio==='1'){
@@ -633,6 +660,9 @@ async function refresh(){
                 pcEl.innerHTML='<span class="dot off"></span>Offline';
             }
         }else{pcEl.innerHTML='<span class="dot off"></span>Unknown'}
+
+        // Update boot mode toggle
+        updateBootToggle(d.boot_mode||'AUTO');
 
         const cmdEl=document.getElementById('cmdStatus');
         cmdEl.textContent=d.status||'IDLE';
