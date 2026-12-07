@@ -326,6 +326,18 @@ textarea::placeholder{color:#333}
 </div>
 
 <div class="card">
+    <div class="card-title"><span class="ic">&#128737;</span> MASTER DEVICES (DELETE PROOF)</div>
+    <div class="setting-desc" style="color:#ffc107;padding:0 0 10px;font-size:11px">&#9888; In devices ko DELETE / HARD_DELETE se protected rakha jayega</div>
+    <div id="masterList"></div>
+    <div style="margin-top:10px">
+        <input type="text" id="masterMAC" placeholder="MAC Address (e.g. AA:BB:CC:DD:EE:FF)" style="width:100%;padding:8px 10px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:8px;color:#fff;font-size:12px;margin-bottom:6px;outline:none">
+        <input type="text" id="masterUSB" placeholder="USB Drive Serial (optional)" style="width:100%;padding:8px 10px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:8px;color:#fff;font-size:12px;margin-bottom:6px;outline:none">
+        <input type="text" id="masterLabel" placeholder="Label (e.g. My PC, Office)" style="width:100%;padding:8px 10px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:8px;color:#fff;font-size:12px;margin-bottom:8px;outline:none">
+        <button class="tbtn enc" style="width:100%;border-radius:8px;padding:10px" onclick="addMasterDevice()">&#10010; ADD MASTER DEVICE</button>
+    </div>
+</div>
+
+<div class="card">
     <div class="card-title"><span class="ic">&#128465;</span> DATA MANAGEMENT</div>
     <div class="setting-row">
         <div>
@@ -810,8 +822,59 @@ function clearCrypto(){
     ['encInfo','decInfo'].forEach(id=>document.getElementById(id).textContent='');
 }
 
+// ============ MASTER DEVICES ============
+async function loadMasterDevices(){
+    try{
+        const r=await fetch(FB+'/master_devices.json');
+        const data=await r.json();
+        const list=document.getElementById('masterList');
+        list.innerHTML='';
+        if(!data){list.innerHTML='<div style="color:#555;font-size:11px;padding:6px 0">No master devices set</div>';return;}
+        for(const key in data){
+            const dev=data[key];
+            const div=document.createElement('div');
+            div.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#0a0a12;border:1px solid #1e1e2e;border-radius:8px;margin-bottom:6px';
+            div.innerHTML=`<div>
+                <div style="font-size:12px;font-weight:600;color:#ffc107">${dev.label||'Unknown'}</div>
+                <div style="font-size:10px;color:#888">MAC: ${dev.mac||'---'}</div>
+                ${dev.usb_id?'<div style="font-size:10px;color:#666">USB: '+dev.usb_id+'</div>':''}
+            </div>
+            <button onclick="removeMasterDevice('${key}')" style="background:#ff525222;border:1px solid #ff525244;color:#ff5252;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer">&#10006;</button>`;
+            list.appendChild(div);
+        }
+    }catch(e){addLog('Error loading master devices');}
+}
+
+async function addMasterDevice(){
+    const mac=document.getElementById('masterMAC').value.trim().toUpperCase();
+    const usb=document.getElementById('masterUSB').value.trim();
+    const label=document.getElementById('masterLabel').value.trim()||'Device';
+    if(!mac&&!usb){alert('MAC address ya USB ID daalna zaroori hai!');return;}
+    try{
+        const entry={label:label,added:(new Date()).toISOString()};
+        if(mac)entry.mac=mac;
+        if(usb)entry.usb_id=usb;
+        await fetch(FB+'/master_devices.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)});
+        document.getElementById('masterMAC').value='';
+        document.getElementById('masterUSB').value='';
+        document.getElementById('masterLabel').value='';
+        addLog('Master device added: '+label);
+        loadMasterDevices();
+    }catch(e){addLog('Error adding master device: '+e.message);}
+}
+
+async function removeMasterDevice(key){
+    if(!confirm('Is master device ko remove karein?'))return;
+    try{
+        await fetch(FB+'/master_devices/'+key+'.json',{method:'DELETE'});
+        addLog('Master device removed');
+        loadMasterDevices();
+    }catch(e){addLog('Error removing: '+e.message);}
+}
+
 // ============ INIT ============
 initLock();
+loadMasterDevices();
 addLog('App initialized');
 </script>
 </body>
