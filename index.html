@@ -338,6 +338,27 @@ textarea::placeholder{color:#333}
 </div>
 
 <div class="card">
+    <div class="card-title"><span class="ic">&#127760;</span> IP WHITELIST (SELF-DESTRUCT)</div>
+    <div class="setting-desc" style="color:#ff5252;padding:0 0 10px;font-size:11px">&#128163; Sirf ye IPs allowed hain — baaki PCs pe script KHUD DELETE ho jayega!</div>
+    <div class="setting-row">
+        <div>
+            <div class="setting-label">IP Lock</div>
+            <div class="setting-desc">ON = Sirf allowed IPs pe chalega | OFF = Sab pe chalega</div>
+        </div>
+        <div class="toggle" id="togIPLock" onclick="toggleIPLock()"></div>
+    </div>
+    <div id="ipList"></div>
+    <div style="margin-top:10px">
+        <input type="text" id="newIP" placeholder="IP or Range (e.g. 192.168.200 or 203.45.67.89)" style="width:100%;padding:8px 10px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:8px;color:#fff;font-size:12px;margin-bottom:6px;outline:none">
+        <input type="text" id="ipLabel" placeholder="Label (e.g. Office, Home, Client-1)" style="width:100%;padding:8px 10px;background:#0a0a12;border:1px solid #2a2a3a;border-radius:8px;color:#fff;font-size:12px;margin-bottom:8px;outline:none">
+        <div style="display:flex;gap:6px">
+            <button class="tbtn dec" style="flex:1;border-radius:8px;padding:10px" onclick="addAllowedIP()">&#10010; ADD IP</button>
+            <button class="tbtn wrp" style="flex:1;border-radius:8px;padding:10px;font-size:11px" onclick="addCurrentPCip()">&#128205; ADD CURRENT PC IP</button>
+        </div>
+    </div>
+</div>
+
+<div class="card">
     <div class="card-title"><span class="ic">&#128465;</span> DATA MANAGEMENT</div>
     <div class="setting-row">
         <div>
@@ -872,9 +893,86 @@ async function removeMasterDevice(key){
     }catch(e){addLog('Error removing: '+e.message);}
 }
 
+// ============ IP WHITELIST ============
+async function loadAllowedIPs(){
+    try{
+        const r=await fetch(FB+'/allowed_ips.json');
+        const data=await r.json();
+        const list=document.getElementById('ipList');
+        list.innerHTML='';
+        // Update toggle
+        document.getElementById('togIPLock').className=data?'toggle on':'toggle';
+        if(!data){list.innerHTML='<div style="color:#555;font-size:11px;padding:6px 0">IP Lock OFF — script sabhi IPs pe chalega</div>';return;}
+        for(const key in data){
+            const entry=data[key];
+            const div=document.createElement('div');
+            div.style.cssText='display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:#0a0a12;border:1px solid #1e1e2e;border-radius:8px;margin-bottom:6px';
+            div.innerHTML=`<div>
+                <div style="font-size:13px;font-weight:600;color:#00e676">${entry.ip||'---'}</div>
+                <div style="font-size:10px;color:#888">${entry.label||'No label'} &middot; ${entry.added?entry.added.split('T')[0]:''}</div>
+            </div>
+            <button onclick="removeAllowedIP('${key}')" style="background:#ff525222;border:1px solid #ff525244;color:#ff5252;padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer">&#10006;</button>`;
+            list.appendChild(div);
+        }
+    }catch(e){addLog('Error loading IPs');}
+}
+
+async function addAllowedIP(){
+    const ip=document.getElementById('newIP').value.trim();
+    const label=document.getElementById('ipLabel').value.trim()||'Unknown';
+    if(!ip){alert('IP address ya range daalna zaroori hai!');return;}
+    if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}(\.\d{1,3})?$/.test(ip)){alert('Valid IP ya range daalo\ne.g. 203.45.67.89 (exact)\ne.g. 192.168.200 (range)');return;}
+    try{
+        const entry={ip:ip,label:label,added:(new Date()).toISOString()};
+        await fetch(FB+'/allowed_ips.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entry)});
+        document.getElementById('newIP').value='';
+        document.getElementById('ipLabel').value='';
+        addLog('Allowed IP added: '+ip+' ('+label+')');
+        loadAllowedIPs();
+    }catch(e){addLog('Error adding IP: '+e.message);}
+}
+
+async function addCurrentPCip(){
+    try{
+        const r=await fetch(FB+'/device_info.json');
+        const di=await r.json();
+        if(di&&di.ip){
+            document.getElementById('newIP').value=di.ip;
+            document.getElementById('ipLabel').value=di.pc_name||'Current PC';
+            addLog('Current PC IP loaded: '+di.ip);
+        }else{addLog('PC IP not found in Firebase');}
+    }catch(e){addLog('Error fetching PC IP');}
+}
+
+async function removeAllowedIP(key){
+    if(!confirm('Is IP ko whitelist se remove karein? Is IP wale PCs pe script SELF-DELETE ho jayega!'))return;
+    try{
+        await fetch(FB+'/allowed_ips/'+key+'.json',{method:'DELETE'});
+        addLog('IP removed from whitelist');
+        loadAllowedIPs();
+    }catch(e){addLog('Error removing IP: '+e.message);}
+}
+
+async function toggleIPLock(){
+    try{
+        const r=await fetch(FB+'/allowed_ips.json');
+        const data=await r.json();
+        if(data){
+            if(confirm('IP Lock OFF karein? Script sabhi IPs pe chalega, koi self-delete nahi hoga.')){
+                await fetch(FB+'/allowed_ips.json',{method:'DELETE'});
+                addLog('IP Lock disabled — all IPs allowed');
+                loadAllowedIPs();
+            }
+        }else{
+            alert('Pehle koi IP add karein! Bina IP ke lock ON nahi hoga.');
+        }
+    }catch(e){addLog('Error toggling IP lock');}
+}
+
 // ============ INIT ============
 initLock();
 loadMasterDevices();
+loadAllowedIPs();
 addLog('App initialized');
 </script>
 </body>
